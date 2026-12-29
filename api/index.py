@@ -39,7 +39,7 @@ def root():
     return {
         "status": "ok",
         "service": "Micro:bit Game API",
-        "ranking_page": "/app",
+        "ranking_page": "/",
         "endpoints": {
             "post_results": "/results",
             "get_ranking": "/ranking",
