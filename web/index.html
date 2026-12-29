@@ -258,6 +258,7 @@
     document.getElementById("refreshBtn").addEventListener("click", loadRanking);
     document.getElementById("limitSelect").addEventListener("change", loadRanking);
     document.addEventListener("DOMContentLoaded", loadRanking);
+    setInterval(loadRanking, 5000);
   </script>
 </body>
 </html>
