@@ -1,6 +1,9 @@
 from datetime import datetime, timezone
+from pathlib import Path
+
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 import requests
 
@@ -13,48 +16,88 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-FIREBASE_DB_URL = "https://microbit-ranking-kb-default-rtdb.europe-west1.firebasedatabase.app/results.json"
+FIREBASE_DB_URL = (
+    "https://microbit-ranking-kb-default-rtdb.europe-west1.firebasedatabase.app/results.json"
+)
+WEB_INDEX = Path(__file__).resolve().parent.parent / "web" / "index.html"
 
 
 class ResultIn(BaseModel):
-  id: str = Field(..., min_length=1)
-  wynik: int = Field(..., ge=0)
+    id: str = Field(..., min_length=1, max_length=17)
+    wynik: int = Field(...)
+
+
+@app.get("/app", include_in_schema=False)
+def ranking_page():
+    if not WEB_INDEX.exists():
+        raise HTTPException(status_code=404, detail="Nie znaleziono web/index.html")
+    return FileResponse(WEB_INDEX, media_type="text/html; charset=utf-8")
 
 
 @app.get("/")
 def root():
-  return {"status": "ok"}
+    return {
+        "status": "ok",
+        "service": "Micro:bit Game API",
+        "ranking_page": "/app",
+        "endpoints": {
+            "post_results": "/results",
+            "get_ranking": "/ranking",
+            "openapi": "/openapi.json",
+        },
+    }
 
 
 @app.post("/results")
-def create_result(item: ResultIn):
-  record = {
-      "id": item.id,
-      "wynik": item.wynik,
-      "data": datetime.now(timezone.utc).isoformat(),
-  }
-  resp = requests.post(FIREBASE_DB_URL, json=record, timeout=10)
-  if resp.status_code != 200:
-    raise HTTPException(status_code=502, detail="Blad zapisu do Firebase")
-  return {"status": "saved", "record": record}
+def create_result(payload: ResultIn):
+    clean_id = payload.id.strip()
+    if not clean_id or "|" in clean_id or "\n" in clean_id or "\r" in clean_id:
+        raise HTTPException(status_code=422, detail="Nieprawidłowy identyfikator gracza")
+
+    record = {
+        "id": clean_id,
+        "wynik": payload.wynik,
+        "data": datetime.now(timezone.utc).isoformat(),
+    }
+
+    try:
+        response = requests.post(FIREBASE_DB_URL, json=record, timeout=10)
+        response.raise_for_status()
+    except requests.RequestException as exc:
+        raise HTTPException(status_code=502, detail=f"Błąd zapisu do bazy: {exc}") from exc
+
+    created_key = (response.json() or {}).get("name")
+    return {"status": "saved", "key": created_key, "record": record}
 
 
 @app.get("/ranking")
 def get_ranking(limit: int = 10):
-  resp = requests.get(FIREBASE_DB_URL, timeout=10)
-  if resp.status_code != 200:
-    raise HTTPException(status_code=502, detail="Blad odczytu z Firebase")
+    safe_limit = max(1, min(limit, 100))
 
-  raw_data = resp.json() or {}
-  items = []
-  for key, val in raw_data.items():
-    if isinstance(val, dict) and "id" in val and "wynik" in val:
-      items.append({
-          "key": key,
-          "id": str(val["id"]),
-          "wynik": int(val["wynik"]),
-          "data": val.get("data", ""),
-      })
+    try:
+        response = requests.get(FIREBASE_DB_URL, timeout=10)
+        response.raise_for_status()
+    except requests.RequestException as exc:
+        raise HTTPException(status_code=502, detail=f"Błąd odczytu z bazy: {exc}") from exc
 
-  items.sort(key=lambda x: x["wynik"], reverse=True)
-  return items[:limit]
+    raw = response.json()
+    if not isinstance(raw, dict):
+        return []
+
+    items = []
+    for key, val in raw.items():
+        if not isinstance(val, dict):
+            continue
+        player_id = val.get("id")
+        score = val.get("wynik")
+        if player_id is None or not isinstance(score, int):
+            continue
+        items.append({
+            "key": key,
+            "id": str(player_id),
+            "wynik": score,
+            "data": val.get("data", ""),
+        })
+
+    items.sort(key=lambda x: x["wynik"], reverse=True)
+    return items[:safe_limit]
