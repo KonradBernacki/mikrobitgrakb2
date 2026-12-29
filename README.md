@@ -6,7 +6,6 @@ System łączący grę na **BBC Micro:bit** (odbijanie piłki platformą na LED 
 
 - **Strona rankingu (WWW, auto-odświeżanie co 5 s):** `https://mikrobitgrakb2.vercel.app/app`
 - **API (FastAPI + Firebase RTDB):** `https://mikrobitgrakb2.vercel.app/`
-- **Zapasowy widok rankingu (GitHub Pages):** `https://konradbernacki.github.io/mikrobitgrakb2/web/index.html`
 - **Schemat API (OpenAPI):** `https://mikrobitgrakb2.vercel.app/openapi.json` *(interaktywne `/docs` jest wyłączone)*
 
 Backend, baza i frontend działają na żywo. Kody gry i odbiornika znajdują się w `microbit/`, a skrypt mostka USB w `bridge/` — pełny test radiowy wymaga fizycznych płytek Micro:bit.
