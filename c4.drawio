@@ -1,0 +1,130 @@
+<mxfile host="app.diagrams.net" pages="4">
+  <diagram name="C1 - Kontekst" id="c1_mikrobit_kb">
+    <mxGraphModel dx="1653" dy="823" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1200" pageHeight="800" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="p1" parent="1" style="rounded=1;whiteSpace=wrap;fillColor=#08427B;fontColor=#ffffff;strokeColor=#052E56;fontStyle=1" value="Gracz&#xa;[Osoba]&#xa;&#xa;Gra na Micro:bit i przegląda ranking online" vertex="1">
+          <mxGeometry height="110" width="220" x="80" y="220" as="geometry" />
+        </mxCell>
+        <mxCell id="s1" parent="1" style="rounded=1;whiteSpace=wrap;fillColor=#1168BD;fontColor=#ffffff;strokeColor=#0B4884;fontStyle=1" value="System Rankingowy Micro:bit&#xa;[Software System]&#xa;&#xa;Obsługuje grę, zapisuje wyniki i publikuje ranking (mikrobitgrakb2.vercel.app)" vertex="1">
+          <mxGeometry height="120" width="270" x="420" y="220" as="geometry" />
+        </mxCell>
+        <mxCell id="ext1" parent="1" style="rounded=1;whiteSpace=wrap;fillColor=#999999;fontColor=#ffffff;strokeColor=#666666;fontStyle=1" value="Brama / Radio (grupa 67)&#xa;[External System]&#xa;&#xa;Odbiera ramki id|wynik (max 19 znaków) i wysyła HTTPS POST /results" vertex="1">
+          <mxGeometry height="120" width="250" x="810" y="220" as="geometry" />
+        </mxCell>
+        <mxCell id="e1" edge="1" parent="1" source="p1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;strokeColor=#333333;" target="s1" value="Gra i sprawdza tabelę (GET /)">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e2" edge="1" parent="1" source="ext1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;strokeColor=#333333;" target="s1" value="HTTPS POST /results (JSON)">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram name="C2 - Kontenery" id="c2_mikrobit_kb">
+    <mxGraphModel grid="1" page="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" pageScale="1" pageWidth="1250" pageHeight="850" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="c2_user" parent="1" style="rounded=1;whiteSpace=wrap;fillColor=#08427B;fontColor=#ffffff;strokeColor=#052E56;fontStyle=1" value="Gracz&#xa;[Osoba]" vertex="1">
+          <mxGeometry height="80" width="160" x="60" y="240" as="geometry" />
+        </mxCell>
+        <mxCell id="c2_mb" parent="1" style="rounded=1;whiteSpace=wrap;fillColor=#438DD5;fontColor=#ffffff;strokeColor=#2E6295;" value="Gra Micro:bit&#xa;[Container: BBC micro:bit / MakeCode]&#xa;&#xa;Odbijanie piłki, radio gr. 67, ramka id|wynik (&amp;lt;= 19 znaków)" vertex="1">
+          <mxGeometry height="100" width="240" x="300" y="80" as="geometry" />
+        </mxCell>
+        <mxCell id="c2_gw" parent="1" style="rounded=1;whiteSpace=wrap;fillColor=#999999;fontColor=#ffffff;strokeColor=#666666;" value="Mostek USB / Brama&#xa;[External: micro:bit + bridge/serial_to_api.py]&#xa;&#xa;Czyta port szeregowy i wysyła POST /results" vertex="1">
+          <mxGeometry height="100" width="240" x="640" y="80" as="geometry" />
+        </mxCell>
+        <mxCell id="c2_api" parent="1" style="rounded=1;whiteSpace=wrap;fillColor=#438DD5;fontColor=#ffffff;strokeColor=#2E6295;" value="Backend i WWW&#xa;[Container: FastAPI na Vercel]&#xa;&#xa;Serwuje / (web/index.html), /status, /results, /ranking, /openapi.json" vertex="1">
+          <mxGeometry height="110" width="260" x="640" y="260" as="geometry" />
+        </mxCell>
+        <mxCell id="c2_db" parent="1" style="shape=cylinder3;whiteSpace=wrap;boundedLbl=1;backgroundOutline=1;size=15;fillColor=#438DD5;fontColor=#ffffff;strokeColor=#2E6295;" value="Baza Danych&#xa;[Container: Firebase RTDB]&#xa;&#xa;Gałąź /results.json (id, wynik, data UTC)" vertex="1">
+          <mxGeometry height="110" width="220" x="980" y="260" as="geometry" />
+        </mxCell>
+        <mxCell id="c2_web" parent="1" style="rounded=1;whiteSpace=wrap;fillColor=#438DD5;fontColor=#ffffff;strokeColor=#2E6295;" value="Strona Rankingu&#xa;[Container: HTML / CSS / JS]&#xa;&#xa;Tabela wyników z auto-odświeżaniem co 5 s" vertex="1">
+          <mxGeometry height="100" width="240" x="300" y="380" as="geometry" />
+        </mxCell>
+        <mxCell id="ce1" edge="1" parent="1" source="c2_user" style="edgeStyle=orthogonalEdgeStyle;" target="c2_mb" value="Przyciski A/B">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ce2" edge="1" parent="1" source="c2_user" style="edgeStyle=orthogonalEdgeStyle;" target="c2_web" value="Przeglądarka">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ce3" edge="1" parent="1" source="c2_mb" style="edgeStyle=orthogonalEdgeStyle;" target="c2_gw" value="Radio gr. 67">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ce4" edge="1" parent="1" source="c2_gw" style="edgeStyle=orthogonalEdgeStyle;" target="c2_api" value="HTTPS POST /results">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ce5" edge="1" parent="1" source="c2_api" style="edgeStyle=orthogonalEdgeStyle;" target="c2_db" value="REST JSON">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ce6" edge="1" parent="1" source="c2_web" style="edgeStyle=orthogonalEdgeStyle;" target="c2_api" value="GET /ranking?limit=10">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram name="C3 - Komponenty" id="c3_mikrobit_kb">
+    <mxGraphModel grid="1" page="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" pageScale="1" pageWidth="1150" pageHeight="850" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="c3_post" parent="1" style="rounded=1;whiteSpace=wrap;fillColor=#85BBF0;fontColor=#000000;strokeColor=#5D82A8;" value="Kontroler Zapisu&#xa;[Component: POST /results]&#xa;&#xa;Czyści id, dodaje datę UTC i zapisuje rekord" vertex="1">
+          <mxGeometry height="100" width="240" x="100" y="140" as="geometry" />
+        </mxCell>
+        <mxCell id="c3_val" parent="1" style="rounded=1;whiteSpace=wrap;fillColor=#85BBF0;fontColor=#000000;strokeColor=#5D82A8;" value="Model Wejściowy&#xa;[Component: Pydantic ResultIn]&#xa;&#xa;Waliduje {id: 1..17, wynik: int}" vertex="1">
+          <mxGeometry height="90" width="240" x="100" y="310" as="geometry" />
+        </mxCell>
+        <mxCell id="c3_get" parent="1" style="rounded=1;whiteSpace=wrap;fillColor=#85BBF0;fontColor=#000000;strokeColor=#5D82A8;" value="Kontroler Rankingu&#xa;[Component: GET /ranking]&#xa;&#xa;Pobiera i sortuje malejąco wyniki (limit)" vertex="1">
+          <mxGeometry height="100" width="240" x="430" y="140" as="geometry" />
+        </mxCell>
+        <mxCell id="c3_ui" parent="1" style="rounded=1;whiteSpace=wrap;fillColor=#85BBF0;fontColor=#000000;strokeColor=#5D82A8;" value="Widok Webowy&#xa;[Component: GET /]&#xa;&#xa;Zwraca web/index.html (FileResponse)" vertex="1">
+          <mxGeometry height="100" width="240" x="760" y="140" as="geometry" />
+        </mxCell>
+        <mxCell id="c3_repo" parent="1" style="rounded=1;whiteSpace=wrap;fillColor=#85BBF0;fontColor=#000000;strokeColor=#5D82A8;" value="Klient Firebase RTDB&#xa;[Component: requests]&#xa;&#xa;POST/GET do FIREBASE_DB_URL" vertex="1">
+          <mxGeometry height="90" width="240" x="430" y="310" as="geometry" />
+        </mxCell>
+        <mxCell id="c3e1" edge="1" parent="1" source="c3_post" style="edgeStyle=orthogonalEdgeStyle;" target="c3_val" value="Waliduje JSON">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="c3e2" edge="1" parent="1" source="c3_post" style="edgeStyle=orthogonalEdgeStyle;" target="c3_repo" value="POST">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="c3e3" edge="1" parent="1" source="c3_get" style="edgeStyle=orthogonalEdgeStyle;" target="c3_repo" value="GET">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="c3e4" edge="1" parent="1" source="c3_ui" style="edgeStyle=orthogonalEdgeStyle;" target="c3_get" value="fetch(&#39;/ranking&#39;)">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram name="C4 - Kod" id="c4_mikrobit_kb">
+    <mxGraphModel dx="1653" dy="823" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1150" pageHeight="850" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="cl1" parent="1" style="rounded=0;whiteSpace=wrap;align=left;spacingLeft=10;fillColor=#f5f5f5;strokeColor=#666666;fontFamily=Courier New;" value="ResultIn (Pydantic BaseModel)&#xa;------------------------------------&#xa;+ id: str (min=1, max=17)&#xa;+ wynik: int" vertex="1">
+          <mxGeometry height="100" width="300" x="80" y="120" as="geometry" />
+        </mxCell>
+        <mxCell id="cl2" parent="1" style="rounded=0;whiteSpace=wrap;align=left;spacingLeft=10;fillColor=#f5f5f5;strokeColor=#666666;fontFamily=Courier New;" value="api/index.py (FastAPI)&#xa;------------------------------------&#xa;+ ranking_page() -&gt; FileResponse&#xa;+ status() -&gt; dict&#xa;+ create_result(payload: ResultIn)&#xa;+ get_ranking(limit: int = 10)" vertex="1">
+          <mxGeometry height="130" width="360" x="450" y="110" as="geometry" />
+        </mxCell>
+        <mxCell id="cl3" parent="1" style="rounded=0;whiteSpace=wrap;align=left;spacingLeft=10;fillColor=#dae8fc;strokeColor=#6c8ebf;fontFamily=Courier New;" value="Firebase RTDB: /results&#xa;------------------------------------&#xa;   key: string&#xa;   id: string&#xa;   wynik: int&#xa;   data: ISO-8601 UTC" vertex="1">
+          <mxGeometry height="120" width="360" x="450" y="320" as="geometry" />
+        </mxCell>
+        <mxCell id="cl4" parent="1" style="rounded=0;whiteSpace=wrap;align=left;spacingLeft=10;fillColor=#fff2cc;strokeColor=#d6b656;fontFamily=Courier New;" value="microbit/game.js (MakeCode)&#xa;------------------------------------&#xa;+ playerId, paddleX, ballX, ballY&#xa;+ dx, dy, score, gameOver, sent&#xa;+ sendResultOnce()&#xa;+ radio.sendString(msg)" vertex="1">
+          <mxGeometry height="130" width="300" x="80" y="320" as="geometry" />
+        </mxCell>
+        <mxCell id="cle1" edge="1" parent="1" source="cl2" style="edgeStyle=orthogonalEdgeStyle;" target="cl1" value="waliduje dane">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="cle2" edge="1" parent="1" source="cl2" style="edgeStyle=orthogonalEdgeStyle;" target="cl3" value="zapisuje / czyta">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
