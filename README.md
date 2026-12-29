@@ -10,7 +10,7 @@ System łączący grę na **BBC Micro:bit** (odbijanie piłki platformą na LED 
 - **Odczyt rankingu (GET):** `https://mikrobitgrakb2.vercel.app/ranking`
 - **Schemat OpenAPI:** `https://mikrobitgrakb2.vercel.app/openapi.json` *(interaktywne `/docs` jest wyłączone)*
 
-Backend, baza i frontend działają na jednej domenie. Kody gry i odbiornika znajdują się w folderze `microbit/`, a skrypt mostka USB w `bridge/` — pełny test radiowy wymaga fizycznych płytek Micro:bit.
+Backend, baza i frontend działają na jednej domenie. Kody gry i odbiornika znajdują się w folderze `microbit/`, a skrypt mostka USB w `bridge/`.
 
 ## Protokół radiowy (grupa 67)
 
