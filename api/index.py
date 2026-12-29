@@ -27,14 +27,14 @@ class ResultIn(BaseModel):
     wynik: int = Field(...)
 
 
-@app.get("/app", include_in_schema=False)
+@app.get("/", include_in_schema=False)
 def ranking_page():
     if not WEB_INDEX.exists():
         raise HTTPException(status_code=404, detail="Nie znaleziono web/index.html")
     return FileResponse(WEB_INDEX, media_type="text/html; charset=utf-8")
 
 
-@app.get("/")
+@app.get("/status")
 def root():
     return {
         "status": "ok",
