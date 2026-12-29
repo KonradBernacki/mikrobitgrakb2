@@ -1,0 +1,251 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Ranking – Gra Micro:bit</title>
+  <style>
+    :root {
+      --bg: #f6f7f9;
+      --card: #ffffff;
+      --text: #18181b;
+      --muted: #52525b;
+      --border: #e4e4e7;
+      --accent: #2563eb;
+      --accent-hover: #1d4ed8;
+      --err-bg: #fef2f2;
+      --err-text: #991b1b;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 32px 16px;
+    }
+
+    .container {
+      max-width: 760px;
+      margin: 0 auto;
+    }
+
+    h1 {
+      margin: 0 0 6px;
+      font-size: 1.6rem;
+    }
+
+    .subtitle {
+      margin: 0 0 24px;
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 20px;
+      margin-bottom: 20px;
+    }
+
+    .toolbar {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+
+    .controls {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    button {
+      background: var(--accent);
+      color: #fff;
+      border: 0;
+      border-radius: 7px;
+      padding: 9px 14px;
+      font-size: 0.92rem;
+      cursor: pointer;
+    }
+
+    button:hover { background: var(--accent-hover); }
+    button:disabled { opacity: 0.6; cursor: not-allowed; }
+
+    button.secondary {
+      background: #fff;
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+
+    button.secondary:hover { background: #f4f4f5; }
+
+    input, select {
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 8px 10px;
+      font-size: 0.92rem;
+      background: #fff;
+      color: var(--text);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+
+    th, td {
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+      font-size: 0.92rem;
+    }
+
+    th {
+      color: var(--muted);
+      font-weight: 600;
+      background: #fafafa;
+    }
+
+    tbody tr:first-child td {
+      font-weight: 600;
+    }
+
+    .status {
+      font-size: 0.88rem;
+      color: var(--muted);
+    }
+
+    .error {
+      background: var(--err-bg);
+      color: var(--err-text);
+      padding: 10px 12px;
+      border-radius: 7px;
+      margin-bottom: 12px;
+      display: none;
+      font-size: 0.9rem;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 140px auto;
+      gap: 10px;
+    }
+
+    @media (max-width: 600px) {
+      .form-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Ranking wyników – Micro:bit</h1>
+    <p class="subtitle">Źródło danych: <code>https://mikrobitgrakb2.vercel.app/ranking</code></p>
+
+    <div class="card">
+      <div class="toolbar">
+        <div class="controls">
+          <button id="refreshBtn" type="button" onclick="loadRanking()">Odśwież</button>
+          <label class="status">
+            Limit:
+            <select id="limitSelect" onchange="loadRanking()">
+              <option value="5">5</option>
+              <option value="10" selected>10</option>
+              <option value="25">25</option>
+            </select>
+          </label>
+        </div>
+        <div id="statusText" class="status">Gotowe</div>
+      </div>
+
+      <div id="errorBox" class="error"></div>
+
+      <table>
+        <thead>
+          <tr>
+            <th style="width: 56px;">#</th>
+            <th>Gracz (id)</th>
+            <th style="width: 110px;">Wynik</th>
+            <th>Data (UTC)</th>
+          </tr>
+        </thead>
+        <tbody id="rows">
+          <tr><td colspan="4" class="status">Ładowanie...</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="card">
+      <h2 style="margin: 0 0 10px; font-size: 1.1rem;">Wyślij wynik ręcznie (test bez USB)</h2>
+      <form id="resultForm" class="form-grid" onsubmit="submitResult(event)">
+        <input id="playerId" type="text" placeholder="id gracza (np. 001)" required minlength="1" />
+        <input id="scoreInput" type="number" placeholder="wynik" min="0" step="1" required />
+        <button id="submitBtn" type="submit">Wyślij POST</button>
+      </form>
+      <div id="formStatus" class="status" style="margin-top: 10px;"></div>
+    </div>
+  </div>
+
+  <script>
+    const BASE_URL = "https://mikrobitgrakb2.vercel.app";
+
+    function escapeHtml(value) {
+      return String(value)
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;");
+    }
+
+    function formatDate(iso) {
+      if (!iso) return "-";
+      const d = new Date(iso);
+      return Number.isNaN(d.getTime()) ? iso : d.toLocaleString("pl-PL");
+    }
+
+    function showError(msg) {
+      const box = document.getElementById("errorBox");
+      box.textContent = msg;
+      box.style.display = msg ? "block" : "none";
+    }
+
+    async function loadRanking() {
+      const btn = document.getElementById("refreshBtn");
+      const limit = document.getElementById("limitSelect").value;
+      const statusText = document.getElementById("statusText");
+      const tbody = document.getElementById("rows");
+
+      btn.disabled = true;
+      statusText.textContent = "Pobieranie...";
+      showError("");
+
+      try {
+        const res = await fetch(`${BASE_URL}/ranking?limit=${encodeURIComponent(limit)}`, {
+          cache: "no-store"
+        });
+        if (!res.ok) {
+          throw new Error(`Błąd HTTP ${res.status}`);
+        }
+        const data = await res.json();
+
+        if (!Array.isArray(data) || data.length === 0) {
+          tbody.innerHTML = `<tr><td colspan="4" class="status">Brak wyników w rankingu.</td></tr>`;
+        } else {
+          tbody.innerHTML = data.map((item, idx) => `
+            <tr>
+              <td>${idx + 1}</td>
+              <td>${escapeHtml(item.id)}</td>
+              <td>${Number(item.wynik)}</td>
+              <td>${escapeHtml(formatDate(item.data))}</td>
+            </tr>
+          `).join("");
+        }
+        statusText.textContent = `Zaktualizowano: ${new Date().toLocaleTimeString("pl-PL")}`;
+      } catch (err
