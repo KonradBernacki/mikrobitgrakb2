@@ -48,7 +48,6 @@
       border: 1px solid var(--border);
       border-radius: 10px;
       padding: 20px;
-      margin-bottom: 20px;
     }
 
     .toolbar {
@@ -79,15 +78,7 @@
     button:hover { background: var(--accent-hover); }
     button:disabled { opacity: 0.6; cursor: not-allowed; }
 
-    button.secondary {
-      background: #fff;
-      color: var(--text);
-      border: 1px solid var(--border);
-    }
-
-    button.secondary:hover { background: #f4f4f5; }
-
-    input, select {
+    select {
       border: 1px solid var(--border);
       border-radius: 7px;
       padding: 8px 10px;
@@ -132,30 +123,20 @@
       display: none;
       font-size: 0.9rem;
     }
-
-    .form-grid {
-      display: grid;
-      grid-template-columns: 1fr 140px auto;
-      gap: 10px;
-    }
-
-    @media (max-width: 600px) {
-      .form-grid { grid-template-columns: 1fr; }
-    }
   </style>
 </head>
 <body>
   <div class="container">
     <h1>Ranking wyników – Micro:bit</h1>
-    <p class="subtitle">Źródło danych: <code>https://mikrobitgrakb2.vercel.app/ranking</code></p>
+    <p class="subtitle">Źródło: <code>https://mikrobitgrakb2.vercel.app/ranking</code> (Firebase RTDB)</p>
 
     <div class="card">
       <div class="toolbar">
         <div class="controls">
-          <button id="refreshBtn" type="button" onclick="loadRanking()">Odśwież</button>
+          <button id="refreshBtn" type="button">Odśwież</button>
           <label class="status">
             Limit:
-            <select id="limitSelect" onchange="loadRanking()">
+            <select id="limitSelect">
               <option value="5">5</option>
               <option value="10" selected>10</option>
               <option value="25">25</option>
@@ -181,20 +162,12 @@
         </tbody>
       </table>
     </div>
-
-    <div class="card">
-      <h2 style="margin: 0 0 10px; font-size: 1.1rem;">Wyślij wynik ręcznie (test bez USB)</h2>
-      <form id="resultForm" class="form-grid" onsubmit="submitResult(event)">
-        <input id="playerId" type="text" placeholder="id gracza (np. 001)" required minlength="1" />
-        <input id="scoreInput" type="number" placeholder="wynik" min="0" step="1" required />
-        <button id="submitBtn" type="submit">Wyślij POST</button>
-      </form>
-      <div id="formStatus" class="status" style="margin-top: 10px;"></div>
-    </div>
   </div>
 
   <script>
-    const BASE_URL = "https://mikrobitgrakb2.vercel.app";
+    const API_BASE = "https://mikrobitgrakb2.vercel.app";
+    const FIREBASE_FALLBACK_URL =
+      "https://microbit-ranking-kb-default-rtdb.europe-west1.firebasedatabase.app/results.json";
 
     function escapeHtml(value) {
       return String(value)
@@ -216,9 +189,38 @@
       box.style.display = msg ? "block" : "none";
     }
 
+    function normalizeFirebaseData(raw, limit) {
+      if (!raw || typeof raw !== "object") return [];
+      return Object.entries(raw)
+        .map(([key, val]) => ({
+          key,
+          id: val && val.id != null ? String(val.id) : "",
+          wynik: val && val.wynik != null ? Number(val.wynik) : NaN,
+          data: val && val.data ? String(val.data) : ""
+        }))
+        .filter((x) => x.id && Number.isFinite(x.wynik))
+        .sort((a, b) => b.wynik - a.wynik)
+        .slice(0, limit);
+    }
+
+    async function fetchRanking(limit) {
+      const apiUrl = `${API_BASE}/ranking?limit=${encodeURIComponent(limit)}`;
+      try {
+        const res = await fetch(apiUrl, { cache: "no-store" });
+        if (!res.ok) throw new Error(`API HTTP ${res.status}`);
+        const data = await res.json();
+        return { source: "API", items: Array.isArray(data) ? data : [] };
+      } catch (apiErr) {
+        const res = await fetch(FIREBASE_FALLBACK_URL, { cache: "no-store" });
+        if (!res.ok) throw new Error(`${apiErr.message}; Firebase HTTP ${res.status}`);
+        const raw = await res.json();
+        return { source: "Firebase (fallback)", items: normalizeFirebaseData(raw, limit) };
+      }
+    }
+
     async function loadRanking() {
       const btn = document.getElementById("refreshBtn");
-      const limit = document.getElementById("limitSelect").value;
+      const limit = Number.parseInt(document.getElementById("limitSelect").value, 10) || 10;
       const statusText = document.getElementById("statusText");
       const tbody = document.getElementById("rows");
 
@@ -227,25 +229,35 @@
       showError("");
 
       try {
-        const res = await fetch(`${BASE_URL}/ranking?limit=${encodeURIComponent(limit)}`, {
-          cache: "no-store"
-        });
-        if (!res.ok) {
-          throw new Error(`Błąd HTTP ${res.status}`);
-        }
-        const data = await res.json();
-
-        if (!Array.isArray(data) || data.length === 0) {
+        const { source, items } = await fetchRanking(limit);
+        if (items.length === 0) {
           tbody.innerHTML = `<tr><td colspan="4" class="status">Brak wyników w rankingu.</td></tr>`;
         } else {
-          tbody.innerHTML = data.map((item, idx) => `
-            <tr>
-              <td>${idx + 1}</td>
-              <td>${escapeHtml(item.id)}</td>
-              <td>${Number(item.wynik)}</td>
-              <td>${escapeHtml(formatDate(item.data))}</td>
-            </tr>
-          `).join("");
+          tbody.innerHTML = items
+            .map(
+              (item, idx) => `
+              <tr>
+                <td>${idx + 1}</td>
+                <td>${escapeHtml(item.id)}</td>
+                <td>${Number(item.wynik)}</td>
+                <td>${escapeHtml(formatDate(item.data))}</td>
+              </tr>`
+            )
+            .join("");
         }
-        statusText.textContent = `Zaktualizowano: ${new Date().toLocaleTimeString("pl-PL")}`;
-      } catch (err
+        statusText.textContent = `${source} · ${new Date().toLocaleTimeString("pl-PL")}`;
+      } catch (err) {
+        showError(`Nie udało się pobrać rankingu: ${err.message}`);
+        tbody.innerHTML = `<tr><td colspan="4" class="status">Błąd odczytu.</td></tr>`;
+        statusText.textContent = "Błąd";
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    document.getElementById("refreshBtn").addEventListener("click", loadRanking);
+    document.getElementById("limitSelect").addEventListener("change", loadRanking);
+    document.addEventListener("DOMContentLoaded", loadRanking);
+  </script>
+</body>
+</html>
